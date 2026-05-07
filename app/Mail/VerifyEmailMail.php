@@ -6,36 +6,24 @@ use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\URL;
+use Mailtrap\EmailHeader\CategoryHeader;
+use Symfony\Component\Mime\Email;
 
 class VerifyEmailMail extends Mailable
 {
-    public string $verificationUrl;
-
-    public function __construct(public User $user)
-    {
-        $this->verificationUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
-            ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())]
-        );
-    }
+    public function __construct(public User $user) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             subject: 'Verify Your Email Address',
-        );
-    }
-
-    public function headers(): Headers
-    {
-        return new Headers(
-            text: [
-                'X-MT-Category' => 'Email Verification',
+            using: [
+                fn (Email $message) => $message->getHeaders()->add(
+                    new CategoryHeader('Email Verification')
+                ),
             ],
         );
     }
@@ -44,6 +32,18 @@ class VerifyEmailMail extends Mailable
     {
         return new Content(
             view: 'mail.verify-email',
+            with: [
+                'verificationUrl' => $this->buildVerificationUrl(),
+            ],
+        );
+    }
+
+    private function buildVerificationUrl(): string
+    {
+        return URL::temporarySignedRoute(
+            'verification.verify',
+            Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
+            ['id' => $this->user->getKey(), 'hash' => sha1($this->user->getEmailForVerification())]
         );
     }
 }

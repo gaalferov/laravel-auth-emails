@@ -6,32 +6,21 @@ use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Mail\Mailables\Headers;
+use Mailtrap\EmailHeader\CategoryHeader;
+use Symfony\Component\Mime\Email;
 
 class ResetPasswordMail extends Mailable
 {
-    public string $resetUrl;
-
-    public function __construct(public User $user, string $token)
-    {
-        $this->resetUrl = url(route('password.reset', [
-            'token' => $token,
-            'email' => $user->getEmailForPasswordReset(),
-        ], false));
-    }
+    public function __construct(public User $user, public string $token) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             subject: 'Reset Your Password',
-        );
-    }
-
-    public function headers(): Headers
-    {
-        return new Headers(
-            text: [
-                'X-MT-Category' => 'Password Reset',
+            using: [
+                fn (Email $message) => $message->getHeaders()->add(
+                    new CategoryHeader('Password Reset')
+                ),
             ],
         );
     }
@@ -40,6 +29,17 @@ class ResetPasswordMail extends Mailable
     {
         return new Content(
             view: 'mail.reset-password',
+            with: [
+                'resetUrl' => $this->buildResetUrl(),
+            ],
         );
+    }
+
+    private function buildResetUrl(): string
+    {
+        return url(route('password.reset', [
+            'token' => $this->token,
+            'email' => $this->user->getEmailForPasswordReset(),
+        ], false));
     }
 }

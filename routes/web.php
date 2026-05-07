@@ -6,21 +6,26 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\DashboardController;
+use App\Mail\ResetPasswordMail;
+use App\Mail\VerifyEmailMail;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Email template previews (local only)
 if (app()->environment('local')) {
     Route::get('/preview/verify-email', function () {
-        $user = \App\Models\User::first() ?? new \App\Models\User(['name' => 'Test User']);
-        return new \App\Mail\VerifyEmailMail($user);
+        $user = User::first() ?? new User(['name' => 'Test User']);
+
+        return new VerifyEmailMail($user);
     });
     Route::get('/preview/reset-password', function () {
-        $user = \App\Models\User::first() ?? new \App\Models\User(['name' => 'Test User']);
-        return new \App\Mail\ResetPasswordMail($user, 'fake-token-for-preview');
+        $user = User::first() ?? new User(['name' => 'Test User']);
+
+        return new ResetPasswordMail($user, 'fake-token-for-preview');
     });
 }
 
-// Home — redirect to dashboard if logged in
+// Home - redirect to dashboard if logged in
 Route::get('/', function () {
     return auth()->check()
         ? redirect()->route('dashboard')
@@ -30,13 +35,13 @@ Route::get('/', function () {
 // Guest routes
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('register', [RegisterController::class, 'register']);
+    Route::post('register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
 
     Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('login', [LoginController::class, 'login'])->middleware('throttle:5,1');
 
     Route::get('forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
-    Route::post('forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+    Route::post('forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email')->middleware('throttle:3,1');
 
     Route::get('reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
     Route::post('reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');

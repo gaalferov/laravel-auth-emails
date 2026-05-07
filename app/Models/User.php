@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -29,19 +28,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        try {
-            Mail::to($this->email)->send(new VerifyEmailMail($this));
-        } catch (\Throwable $e) {
-            Log::error('Failed to send verification email: ' . $e->getMessage());
-        }
+        Mail::to($this->email)->send(new VerifyEmailMail($this));
     }
 
     public function sendPasswordResetNotification($token): void
     {
-        try {
-            Mail::to($this->email)->send(new ResetPasswordMail($this, $token));
-        } catch (\Throwable $e) {
-            Log::error('Failed to send password reset email: ' . $e->getMessage());
-        }
+        Mail::to($this->email)->send(new ResetPasswordMail($this, $token));
     }
 }

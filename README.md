@@ -1,6 +1,6 @@
 # Laravel Auth: Password Reset & Email Verification
 
-A Laravel application with user registration, email verification, and password reset — all emails sent via [Mailtrap](https://mailtrap.io) transactional API.
+A Laravel application with user registration, email verification, and password reset - all emails sent via [Mailtrap](https://mailtrap.io) transactional API.
 
 ## How It Works
 
@@ -29,14 +29,14 @@ User forgets password
 
 ## Features
 
-- **Email Verification** — Registration sends a signed verification link; clicking it sets `email_verified_at`
-- **Password Reset** — Secure, time-limited token sent via email; expired tokens are rejected
-- **Login Rate Limiting** — POST /login is throttled to 5 attempts per minute to prevent brute-force attacks
-- **Anti-Enumeration on Password Reset** — Forgot-password always returns a generic success message, whether or not the email exists
-- **Route Protection** — Unverified users see "please verify" notice and cannot access protected routes
-- **HTML Email Templates** — Clean, responsive email templates for both flows
-- **Mailtrap Categories** — Emails tagged with `X-MT-Category` header for dashboard analytics
-- **Graceful Error Handling** — Invalid/expired tokens show user-facing error messages
+- **Email Verification** - Registration sends a signed verification link; clicking it sets `email_verified_at`
+- **Password Reset** - Secure, time-limited token sent via email; expired tokens are rejected
+- **Rate Limiting** - `/register`, `/login`, `/forgot-password`, and `/verify-email/resend` are throttled to discourage brute-force and abuse
+- **Anti-Enumeration on Password Reset** - Forgot-password always returns a generic success message, whether or not the email exists
+- **Route Protection** - Unverified users see "please verify" notice and cannot access protected routes
+- **HTML Email Templates** - Clean, responsive email templates for both flows
+- **Mailtrap Categories** - Emails tagged with the SDK's `CategoryHeader` so they show up in the Mailtrap dashboard category filter
+- **Graceful Error Handling** - Invalid/expired tokens show user-facing error messages, and email-send failures surface to the user instead of silently dropping
 
 ## Prerequisites
 
@@ -49,7 +49,7 @@ User forgets password
 1. **Clone and install**
 
 ```bash
-git clone https://github.com/mailtrap/laravel-auth-emails.git
+git clone https://github.com/gaalferov/laravel-auth-emails.git
 cd laravel-auth-emails
 composer install
 ```
@@ -85,13 +85,13 @@ php artisan serve
 
 ## Walkthrough
 
-1. **Register** at `/register` — enter name, email, password
-2. **Check your inbox** — a verification email arrives via Mailtrap
-3. **Click the verification link** — you're redirected to the dashboard
-4. **Try accessing `/dashboard` without verifying** — you'll see the "please verify" notice
-5. **Password reset** — log out, click "Forgot password?" on the login page, enter your email
-6. **Check your inbox again** — a reset email arrives with a time-limited link
-7. **Click the reset link** — set a new password and log in
+1. **Register** at `/register` - enter name, email, password
+2. **Check your inbox** - a verification email arrives via Mailtrap
+3. **Click the verification link** - you're redirected to the dashboard
+4. **Try accessing `/dashboard` without verifying** - you'll see the "please verify" notice
+5. **Password reset** - log out, click "Forgot password?" on the login page, enter your email
+6. **Check your inbox again** - a reset email arrives with a time-limited link
+7. **Click the reset link** - set a new password and log in
 
 ## Project Structure
 
@@ -142,7 +142,7 @@ MAILTRAP_API_KEY=your_key
 
 ### Custom Mailables Instead of Notifications
 
-Laravel's default auth uses Notification classes for email. This app overrides `sendEmailVerificationNotification()` and `sendPasswordResetNotification()` on the User model to send custom Mailable classes instead — giving full control over the HTML template:
+Laravel's default auth uses Notification classes for email. This app overrides `sendEmailVerificationNotification()` and `sendPasswordResetNotification()` on the User model to send custom Mailable classes instead - giving full control over the HTML template:
 
 ```php
 // User.php
@@ -159,16 +159,26 @@ public function sendPasswordResetNotification($token): void
 
 ### Email Categories
 
-Each email is tagged with a Mailtrap category via the `X-MT-Category` header:
+Each email is tagged with a Mailtrap category using the SDK's `CategoryHeader` class added inside the `using:` callback on the Mailable's `Envelope`. The Mailtrap API transport reads the header and maps it to the dashboard category filter.
 
 ```php
-public function headers(): Headers
+use Mailtrap\EmailHeader\CategoryHeader;
+use Symfony\Component\Mime\Email;
+
+public function envelope(): Envelope
 {
-    return new Headers(
-        text: ['X-MT-Category' => 'Email Verification'],
+    return new Envelope(
+        subject: 'Verify Your Email Address',
+        using: [
+            fn (Email $message) => $message->getHeaders()->add(
+                new CategoryHeader('Email Verification')
+            ),
+        ],
     );
 }
 ```
+
+> **Note:** A plain `X-MT-Category` text header has no effect with the Mailtrap API transport. Use the SDK's `CategoryHeader` class via `Envelope`'s `using:` callback for the category to surface in the Mailtrap dashboard.
 
 ### Signed & Time-Limited URLs
 

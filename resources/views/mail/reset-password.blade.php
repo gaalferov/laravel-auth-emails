@@ -40,7 +40,7 @@
                             </table>
 
                             <p style="margin: 0 0 16px; color: #6b7280; font-size: 13px; line-height: 1.6;">
-                                This link will expire in 60 minutes. If you did not request a password reset, no further action is required &mdash; your password will remain unchanged.
+                                This link will expire in 60 minutes. If you did not request a password reset, no further action is required - your password will remain unchanged.
                             </p>
 
                             <!-- Fallback URL -->

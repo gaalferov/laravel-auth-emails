@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
+use Mailtrap\EmailHeader\CategoryHeader;
+use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -216,5 +218,57 @@ class AuthTest extends TestCase
 
         $this->actingAs($user)->post('/logout')->assertRedirect('/');
         $this->assertGuest();
+    }
+
+    public function test_register_lowercases_the_email(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', [
+            'name' => 'Mixed Case',
+            'email' => 'Mixed.Case@Example.COM',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect('/verify-email');
+
+        $this->assertDatabaseHas('users', ['email' => 'mixed.case@example.com']);
+    }
+
+    public function test_verify_email_mailable_attaches_mailtrap_category_header(): void
+    {
+        $user = User::create([
+            'name' => 'Test',
+            'email' => 'test@example.com',
+            'password' => 'password123',
+        ]);
+
+        $email = new Email;
+        foreach ((new VerifyEmailMail($user))->envelope()->using as $callback) {
+            $callback($email);
+        }
+
+        $this->assertTrue($email->getHeaders()->has('category'));
+        $header = $email->getHeaders()->get('category');
+        $this->assertInstanceOf(CategoryHeader::class, $header);
+        $this->assertSame('Email Verification', $header->getValue());
+    }
+
+    public function test_reset_password_mailable_attaches_mailtrap_category_header(): void
+    {
+        $user = User::create([
+            'name' => 'Test',
+            'email' => 'test@example.com',
+            'password' => 'password123',
+        ]);
+
+        $email = new Email;
+        foreach ((new ResetPasswordMail($user, 'fake-token'))->envelope()->using as $callback) {
+            $callback($email);
+        }
+
+        $this->assertTrue($email->getHeaders()->has('category'));
+        $header = $email->getHeaders()->get('category');
+        $this->assertInstanceOf(CategoryHeader::class, $header);
+        $this->assertSame('Password Reset', $header->getValue());
     }
 }

@@ -29,8 +29,11 @@ class ResetPasswordController extends Controller
             'password' => 'required|min:8|confirmed',
         ]);
 
+        $credentials = $request->only('email', 'password', 'password_confirmation', 'token');
+        $credentials['email'] = Str::lower($credentials['email']);
+
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            $credentials,
             function ($user, string $password) {
                 $user->forceFill([
                     'password' => Hash::make($password),
