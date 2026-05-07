@@ -1,0 +1,14 @@
+*.log
+.DS_Store
+.env
+.env.backup
+.phpunit.result.cache
+/.phpunit.cache
+/.idea
+/.vscode
+/vendor
+/node_modules
+/database/database.sqlite
+/storage/*.key
+/qa-tests/node_modules
+/qa-tests/screenshots
