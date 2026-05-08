@@ -1,5 +1,5 @@
 {
-    "name": "mailtrap/laravel-auth-emails",
+    "name": "gaalferov/laravel-auth-emails",
     "type": "project",
     "description": "Laravel app with password reset and email verification via Mailtrap",
     "keywords": ["laravel", "mailtrap", "auth", "email-verification", "password-reset"],
@@ -7,7 +7,7 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.0",
-        "railsware/mailtrap-php": "^2.0",
+        "railsware/mailtrap-php": "^3.0",
         "symfony/http-client": "^7.0",
         "nyholm/psr7": "^1.8"
     },
